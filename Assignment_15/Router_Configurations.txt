@@ -1,0 +1,127 @@
+Assignment 15 – VLSM with 3 Routers and Static Routing
+1. Add devices
+- 3 × Router 2811
+- 3 × Switch 2960-24TT
+- 6 × PC
+Install serial modules:
+
+For each router:
+1. Open the router.
+2. Go to Physical.
+3. Turn the router OFF.
+4. Drag WIC-2T into an available WIC slot.
+5. Turn the router ON.
+2. Connect devices
+LAN connections
+Use Copper Straight-Through cables.
+From	To
+PC0 Fa0	Switch0 Fa0/2
+PC1 Fa0	Switch0 Fa0/3
+Router0 Fa0/0	Switch0 Fa0/1
+PC2 Fa0	Switch1 Fa0/2
+PC3 Fa0	Switch1 Fa0/3
+Router1 Fa0/0	Switch1 Fa0/1
+PC4 Fa0	Switch2 Fa0/2
+PC5 Fa0	Switch2 Fa0/3
+Router2 Fa0/0	Switch2 Fa0/1
+
+WAN connections
+Use Serial DCE cables. Click the first router in each connection first.
+From	To
+Router0 S0/0/0	Router1 S0/0/0
+Router1 S0/0/1	Router2 S0/0/0
+
+3. Set PC IP addresses
+PC	 IP address	      Subnet mask	   Gateway
+PC0	192.168.100.2	255.255.255.192	192.168.100.1
+PC1	192.168.100.3	255.255.255.192	192.168.100.1
+PC2	192.168.100.66	255.255.255.224	192.168.100.65
+PC3	192.168.100.67	255.255.255.224	192.168.100.65
+PC4	192.168.100.98	255.255.255.240	192.168.100.97
+PC5	192.168.100.99	255.255.255.240	192.168.100.97
+
+4. Router0 configuration
+enable
+configure terminal
+
+interface fa0/0
+ip address 192.168.100.1 255.255.255.192
+no shutdown
+exit
+
+interface s0/0/0
+ip address 192.168.100.113 255.255.255.252
+clock rate 64000
+no shutdown
+exit
+
+ip route 192.168.100.64 255.255.255.224 192.168.100.114
+ip route 192.168.100.96 255.255.255.240 192.168.100.114
+
+end
+write memory
+
+
+5. Router1 configuration
+enable
+configure terminal
+
+interface fa0/0
+ip address 192.168.100.65 255.255.255.224
+no shutdown
+exit
+
+interface s0/0/0
+ip address 192.168.100.114 255.255.255.252
+no shutdown
+exit
+
+interface s0/0/1
+ip address 192.168.100.117 255.255.255.252
+clock rate 64000
+no shutdown
+exit
+
+ip route 192.168.100.0 255.255.255.192 192.168.100.113
+ip route 192.168.100.96 255.255.255.240 192.168.100.118
+
+end
+write memory
+
+
+6. Router2 configuration
+enable
+configure terminal
+
+interface fa0/0
+ip address 192.168.100.97 255.255.255.240
+no shutdown
+exit
+
+interface s0/0/0
+ip address 192.168.100.118 255.255.255.252
+no shutdown
+exit
+
+ip route 192.168.100.0 255.255.255.192 192.168.100.117
+ip route 192.168.100.64 255.255.255.224 192.168.100.117
+
+end
+write memory
+
+
+Note: clock rate 64000 must be configured only on the DCE end of each serial link. If the cable's DCE end is different from the one assumed above, put the command on the actual DCE interface instead.
+7. Test
+On PC0 → Desktop → Command Prompt:
+ping 192.168.100.98
+
+
+To see the route:
+tracert 192.168.100.98
+
+
+On Router1 CLI:
+show ip route
+
+
+You should see the connected and static routes for the different subnets.

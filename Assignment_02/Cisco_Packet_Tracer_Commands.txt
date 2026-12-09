@@ -1,0 +1,73 @@
+Assignment 2B – VLAN Configuration
+1. Add devices
+- 1 × Router 2811
+- 1 × Switch 2960-24TT
+- 4 × PC
+No additional modules required.
+2. Connect devices
+Use Copper Straight-Through cables.
+From	To
+PC0 Fa0	Switch Fa0/1
+PC1 Fa0	Switch Fa0/2
+Router Fa0/0	Switch Fa0/3
+PC2 Fa0	Switch Fa0/4
+PC3 Fa0	Switch Fa0/5
+Router Fa0/1	Switch Fa0/6
+
+3. Set IP addresses
+All subnet masks: 255.255.255.0
+Device	IP address	Gateway
+PC0	192.168.10.2	192.168.10.1
+PC1	192.168.10.3	192.168.10.1
+PC2	192.168.20.2	192.168.20.1
+PC3	192.168.20.3	192.168.20.1
+
+4. Switch configuration
+Click Switch → CLI. Paste:
+enable
+configure terminal
+
+vlan 10
+name Students
+exit
+
+vlan 20
+name Faculty
+exit
+
+interface range fa0/1 - 3
+switchport mode access
+switchport access vlan 10
+exit
+
+interface range fa0/4 - 6
+switchport mode access
+switchport access vlan 20
+exit
+
+end
+write memory
+
+
+5. Router configuration
+Click Router → CLI. Paste:
+enable
+configure terminal
+
+interface fa0/0
+ip address 192.168.10.1 255.255.255.0
+no shutdown
+exit
+
+interface fa0/1
+ip address 192.168.20.1 255.255.255.0
+no shutdown
+exit
+
+end
+write memory
+
+6. Test
+On PC0 → Desktop → Command Prompt:
+ping 192.168.10.3
+ping 192.168.20.2

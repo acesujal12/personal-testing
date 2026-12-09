@@ -1,0 +1,138 @@
+Simplified RIPv2 (Assignment 9)
+
+**What to build:** A diamond of **5 `PT-Router`s**, **2 Switches**, and **2 PCs** (dropping the middle LAN on `R2` removes the only hardware module!).
+
+* **Top path (`10.0` → `20.0`):** **2 hops** via Serial (RIP picks this).
+* **Bottom path (`30.0` → `40.0` → `50.0`):** **3 hops** via Ethernet (Backup path).
+
+
+
+```text
+                        [R1]
+                 Se2/0 /    \ Se3/0
+               (10.0) /      \ (20.0)
+               Se2/0 /        \ Se2/0
+PC0 (1.2) -- [R0]                  [R4] -- PC1 (2.2)
+               Fa1/0 \        / Fa1/0
+               (30.0) \      / (50.0)
+                 Fa0/0 \    / Fa1/0
+                  [R2] ------ [R3]
+                  Fa1/0 (40.0) Fa0/0
+
+```
+
+### PC IP Table (RIPv2)
+
+| PC | IPv4 Address | Subnet Mask | Default Gateway |
+| --- | --- | --- | --- |
+| **PC0** (on `R0`) | `192.168.1.2` | `255.255.255.0` | `192.168.1.1` |
+| **PC1** (on `R4`) | `192.168.2.2` | `255.255.255.0` | `192.168.2.1` |
+
+### Minimal CLI (RIPv2)
+
+**Router0**
+
+```text
+enable
+configure terminal
+interface fa0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+interface se2/0
+ip address 192.168.10.1 255.255.255.0
+no shutdown
+interface fa1/0
+ip address 192.168.30.1 255.255.255.0
+no shutdown
+router rip
+version 2
+network 192.168.1.0
+network 192.168.10.0
+network 192.168.30.0
+end
+
+```
+
+**Router1**
+
+```text
+enable
+configure terminal
+interface se2/0
+ip address 192.168.10.2 255.255.255.0
+no shutdown
+interface se3/0
+ip address 192.168.20.1 255.255.255.0
+no shutdown
+router rip
+version 2
+network 192.168.10.0
+network 192.168.20.0
+end
+
+```
+
+**Router2**
+
+```text
+enable
+configure terminal
+interface fa0/0
+ip address 192.168.30.2 255.255.255.0
+no shutdown
+interface fa1/0
+ip address 192.168.40.1 255.255.255.0
+no shutdown
+router rip
+version 2
+network 192.168.30.0
+network 192.168.40.0
+end
+
+```
+
+**Router3**
+
+```text
+enable
+configure terminal
+interface fa0/0
+ip address 192.168.40.2 255.255.255.0
+no shutdown
+interface fa1/0
+ip address 192.168.50.1 255.255.255.0
+no shutdown
+router rip
+version 2
+network 192.168.40.0
+network 192.168.50.0
+end
+
+```
+
+**Router4**
+
+```text
+enable
+configure terminal
+interface fa0/0
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+interface se2/0
+ip address 192.168.20.2 255.255.255.0
+no shutdown
+interface fa1/0
+ip address 192.168.50.2 255.255.255.0
+no shutdown
+router rip
+version 2
+network 192.168.2.0
+network 192.168.20.0
+network 192.168.50.0
+end
+
+```
+
+**Exam Proof:** Hit Fast Forward (`>>`), run `tracert 192.168.2.2` on `PC0` (takes 2-hop top road `.10.2 → .20.2`). Then on `R0` run `conf t` → `int se2/0` → `shutdown`, hit Fast Forward (`>>`), and run `tracert 192.168.2.2` again (automatically switches to 3-hop bottom road `.30.2 → .40.2 → .50.2`).
+
+*(One-line memory hook for the only CLI difference between the two protocols: **OSPF** = `router ospf 1` + `0.0.0.255 area 0`; **RIP** = `router rip` + `version 2` + just the network IP.)*

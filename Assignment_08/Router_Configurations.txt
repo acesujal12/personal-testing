@@ -1,0 +1,120 @@
+Here is the stripped-down, zero-bloat version of both labs. You use **one router model (`PT-Router`)**, **one switch model (`2960-24TT`)**, **zero hardware modules**, and **zero optional CLI lines** (no `hostname`, no `router-id`, no `write memory`).
+
+---
+
+## 4 Golden Rules (Applies to BOTH OSPF and RIP)
+
+1. **Zero Modules:** Always pick **`PT-Router`** and **`2960-24TT`**. Every port you need (`Fa0/0`, `Fa1/0`, `Se2/0`, `Se3/0`) is already built in.
+2. **One Subnet Mask:** **`255.255.255.0`** on every PC and every router port.
+3. **One LAN Rule:** Every LAN plugs into **`Fa0/0`**. Router = **`.1`**, PC = **`.2`** (Gateway = **`.1`**).
+4. **One Link Rule:** Router-to-router cables count by 10s (`192.168.10.0`, `20.0`, `30.0`...). **Left router = `.1**`, **Right router = `.2**`.
+
+*(Cables: **Solid black** for PC/Switch/Router, **Dashed black** for `Fa`–`Fa` between routers, **Red zig-zag Serial DCE** for `Se`–`Se` between routers.)*
+
+---
+
+## Part 1: Simplified OSPF (Assignment 8)
+
+**What to build:** A triangle of **3 `PT-Router`s**, **3 Switches**, and **3 PCs** (1 PC per LAN is plenty; add a 2nd PC as `.3` only if asked).
+
+* **Top link (`30.0`):** Cost **150** (expensive — OSPF ignores it).
+* **Bottom links (`10.0` & `20.0`):** Cost **50 + 50 = 100** (cheaper — OSPF picks this).
+
+
+
+```text
+PC0 (1.2) -- [R0] ---- Fa1/0 (30.0, Cost 150) ---- [R2] -- PC2 (3.2)
+                \                                  /
+          Se2/0 (10.0)                      Se2/0 (20.0)
+            Cost 50                            Cost 50
+                  \                              /
+                   ---- Se2/0  [R1]  Se3/0 ------
+                                |
+                             PC1 (2.2)
+
+```
+
+### PC IP Table (OSPF)
+
+| PC | IPv4 Address | Subnet Mask | Default Gateway |
+| --- | --- | --- | --- |
+| **PC0** (on `R0`) | `192.168.1.2` | `255.255.255.0` | `192.168.1.1` |
+| **PC1** (on `R1`) | `192.168.2.2` | `255.255.255.0` | `192.168.2.1` |
+| **PC2** (on `R2`) | `192.168.3.2` | `255.255.255.0` | `192.168.3.1` |
+
+### Minimal CLI (OSPF)
+
+**Router0**
+
+```text
+enable
+configure terminal
+interface fa0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+interface se2/0
+ip address 192.168.10.1 255.255.255.0
+ip ospf cost 50
+no shutdown
+interface fa1/0
+ip address 192.168.30.1 255.255.255.0
+ip ospf cost 150
+no shutdown
+router ospf 1
+network 192.168.1.0 0.0.0.255 area 0
+network 192.168.10.0 0.0.0.255 area 0
+network 192.168.30.0 0.0.0.255 area 0
+end
+
+```
+
+**Router1**
+
+```text
+enable
+configure terminal
+interface fa0/0
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+interface se2/0
+ip address 192.168.10.2 255.255.255.0
+ip ospf cost 50
+no shutdown
+interface se3/0
+ip address 192.168.20.1 255.255.255.0
+ip ospf cost 50
+no shutdown
+router ospf 1
+network 192.168.2.0 0.0.0.255 area 0
+network 192.168.10.0 0.0.0.255 area 0
+network 192.168.20.0 0.0.0.255 area 0
+end
+
+```
+
+**Router2**
+
+```text
+enable
+configure terminal
+interface fa0/0
+ip address 192.168.3.1 255.255.255.0
+no shutdown
+interface se2/0
+ip address 192.168.20.2 255.255.255.0
+ip ospf cost 50
+no shutdown
+interface fa1/0
+ip address 192.168.30.2 255.255.255.0
+ip ospf cost 150
+no shutdown
+router ospf 1
+network 192.168.3.0 0.0.0.255 area 0
+network 192.168.20.0 0.0.0.255 area 0
+network 192.168.30.0 0.0.0.255 area 0
+end
+
+```
+
+**Exam Proof:** Hit Fast Forward (`>>`), run `show ip route` on `R0` (shows `O 192.168.3.0/24 [110/101] via 192.168.10.2`), and run `tracert 192.168.3.2` on `PC0` to show it goes through `R1`.
+

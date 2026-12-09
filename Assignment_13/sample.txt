@@ -1,0 +1,7 @@
+This is a sample text document for Assignment 13 UDP File Transfer.
+Author: Sujal Neelesh Patil
+Subject: Computer Networks Laboratory
+Protocol: User Datagram Protocol (UDP)
+Port: 5000
+UDP provides lightweight, connectionless datagram delivery.
+
